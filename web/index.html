@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InfraAgent Dashboard — Multi-Agent DevOps Incident Diagnosis</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-mode">
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-glow"></div>
+                <div class="logo-text">
+                    <i class="fa-solid fa-triangle-exclamation logo-icon"></i>
+                    <span>Infra<span class="gradient-text">Agent</span></span>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary new-diag-btn" id="newIncidentBtn">
+                <i class="fa-solid fa-plus-circle"></i> New Diagnostic Run
+            </button>
+
+            <div class="sidebar-section">
+                <h3 class="section-title">Diagnostic Feeds</h3>
+                <ul class="incident-list" id="incidentList">
+                    <!-- Incidents will be populated here -->
+                    <li class="empty-list-msg">No incidents loaded</li>
+                </ul>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="mcp-badge">
+                    <i class="fa-solid fa-shield-halved text-success"></i>
+                    <span>MCP Safety Shield Active</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- No Incident Selected State -->
+            <div class="no-selection-state" id="noSelectionState">
+                <div class="glowing-orb"></div>
+                <i class="fa-solid fa-server diagnostic-icon"></i>
+                <h2>DevOps Diagnostics Center</h2>
+                <p>Select an incident feed on the left or trigger a new diagnostic run to analyze Kubernetes logs, events, and Prometheus metrics.</p>
+                <div class="demo-buttons">
+                    <button class="btn btn-secondary" onclick="quickTrigger('payment-service', 'production', 'CrashLoopBackOff detected', 'critical')">
+                        Trigger Scenario 1: CrashLoopBackOff
+                    </button>
+                    <button class="btn btn-secondary" onclick="quickTrigger('payment-service', 'production', 'Container OOMKilled', 'critical')">
+                        Trigger Scenario 2: OOMKilled
+                    </button>
+                </div>
+            </div>
+
+            <!-- Incident Details State -->
+            <div class="dashboard-grid d-none" id="dashboardContent">
+                <!-- Top Incident Bar -->
+                <header class="incident-header">
+                    <div class="header-left">
+                        <span class="incident-badge" id="headerSeverity">CRITICAL</span>
+                        <h1 class="incident-title" id="headerIncidentId">inc-998a</h1>
+                        <p class="incident-meta">
+                            Service: <span class="meta-highlight" id="headerService">payment-service</span> | 
+                            Namespace: <span class="meta-highlight" id="headerNamespace">production</span> | 
+                            Created: <span id="headerCreated">Today 10:46 AM</span>
+                        </p>
+                    </div>
+                    <div class="header-right">
+                        <div class="status-indicator-box">
+                            <span class="pulse-light" id="statusPulse"></span>
+                            <span class="status-text" id="headerStatus">DIAGNOSING</span>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Left Column (Investigation findings) -->
+                <div class="grid-left-col">
+                    <!-- Root Cause Diagnostics Card -->
+                    <section class="card glass root-cause-card">
+                        <div class="card-header">
+                            <i class="fa-solid fa-brain header-icon icon-purple"></i>
+                            <h2>Root Cause Hypothesis</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="rc-summary">
+                                <h3 id="rcTitle">Analyzing telemetry patterns...</h3>
+                                <div class="confidence-container">
+                                    <span class="conf-label">Confidence</span>
+                                    <div class="progress-bar-bg">
+                                        <div class="progress-bar-fill" id="rcConfidenceFill" style="width: 0%"></div>
+                                    </div>
+                                    <span class="conf-value" id="rcConfidenceValue">0%</span>
+                                </div>
+                            </div>
+                            <div class="evidence-box">
+                                <h4>Correlated Evidence Logs:</h4>
+                                <ul id="rcEvidenceList">
+                                    <li>Running initial cluster validation tests...</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Telemetry charts -->
+                    <section class="card glass telemetry-card">
+                        <div class="card-header">
+                            <i class="fa-solid fa-chart-line header-icon icon-blue"></i>
+                            <h2>Prometheus Observability metrics</h2>
+                        </div>
+                        <div class="card-body charts-wrapper">
+                            <div class="chart-container">
+                                <h3>Memory Utilization Trend</h3>
+                                <canvas id="memoryChart"></canvas>
+                            </div>
+                            <div class="chart-container">
+                                <h3>Workload Resource Spikes</h3>
+                                <canvas id="resourceChart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Right Column (Forensics and Actions) -->
+                <div class="grid-right-col">
+                    <!-- Action Center (HITL) -->
+                    <section class="card glass actions-card border-glow-purple">
+                        <div class="card-header justify-between">
+                            <div class="header-title">
+                                <i class="fa-solid fa-shield-circle-check header-icon icon-orange"></i>
+                                <h2>Human-in-the-Loop Action Center</h2>
+                            </div>
+                            <span class="mcp-badge-small">Model Context Protocol</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="section-intro">Safe execution guardrails enforce manual approval before committing any infrastructure changes.</p>
+                            <div class="actions-list" id="remediationActions">
+                                <!-- Recommended actions will be rendered here -->
+                                <div class="empty-state-actions">No recommendations calculated yet.</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Log Console -->
+                    <section class="card glass log-console-card">
+                        <div class="card-header">
+                            <i class="fa-solid fa-terminal header-icon icon-green"></i>
+                            <h2>Application Forensic Logs</h2>
+                        </div>
+                        <div class="card-body console-body">
+                            <pre class="console-output" id="logConsoleOutput">Fetching log buffer streams from target pods...</pre>
+                        </div>
+                    </section>
+
+                    <!-- Audit Trail -->
+                    <section class="card glass audit-card">
+                        <div class="card-header">
+                            <i class="fa-solid fa-list-check header-icon"></i>
+                            <h2>Audit Trail Logs</h2>
+                        </div>
+                        <div class="card-body">
+                            <ul class="audit-timeline" id="auditList">
+                                <li>Loading audit log feeds...</li>
+                            </ul>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- New Diagnostic Run Modal -->
+    <div class="modal d-none" id="diagModal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h2>Trigger DevOps Diagnosis</h2>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <form id="diagForm">
+                <div class="form-group">
+                    <label for="formService">Target Microservice</label>
+                    <select id="formService" required>
+                        <option value="payment-service">payment-service</option>
+                        <option value="frontend-service">frontend-service</option>
+                        <option value="inventory-service">inventory-service</option>
+                        <option value="postgres-db">postgres-db</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="formNamespace">Target Namespace</label>
+                    <input type="text" id="formNamespace" value="production" required>
+                </div>
+                <div class="form-group">
+                    <label for="formSymptom">Incident Symptom</label>
+                    <select id="formSymptom" required>
+                        <option value="CrashLoopBackOff detected (missing env variable DATABASE_URL)">CrashLoopBackOff detected (missing env variable DATABASE_URL)</option>
+                        <option value="Container OOMKilled (heap memory threshold exceeded)">Container OOMKilled (heap memory threshold exceeded)</option>
+                        <option value="High HTTP 500 error rate (database pool connection timeout)">High HTTP 500 error rate (database pool connection timeout)</option>
+                        <option value="Failed deployment rollout (readiness probe failed)">Failed deployment rollout (readiness probe failed)</option>
+                        <option value="High Latency spikes (downstream inventory-service slow)">High Latency spikes (downstream inventory-service slow)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="formSeverity">Severity</label>
+                    <select id="formSeverity">
+                        <option value="critical">Critical</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Launch Diagnostic Agents</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
